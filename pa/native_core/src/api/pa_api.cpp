@@ -511,6 +511,22 @@ std::string build_teaching_example_reply(const std::string& language_code) {
   return "I can learn this. Try: \"When I say hi, respond with Hello\".";
 }
 
+size_t utf8_codepoint_length(unsigned char lead_byte) {
+  if ((lead_byte & 0x80U) == 0U) {
+    return 1;
+  }
+  if ((lead_byte & 0xE0U) == 0xC0U) {
+    return 2;
+  }
+  if ((lead_byte & 0xF0U) == 0xE0U) {
+    return 3;
+  }
+  if ((lead_byte & 0xF8U) == 0xF0U) {
+    return 4;
+  }
+  return 1;
+}
+
 std::vector<std::string> split_response_chunks(const std::string& text) {
   std::vector<std::string> chunks;
   if (text.empty()) {
@@ -518,13 +534,28 @@ std::vector<std::string> split_response_chunks(const std::string& text) {
   }
 
   std::string chunk;
-  chunk.reserve(32);
-  for (char ch : text) {
-    chunk.push_back(ch);
-    if (ch == ' ' || ch == '\n' || chunk.size() >= 24) {
+  chunk.reserve(48);
+  int codepoints_in_chunk = 0;
+  for (size_t index = 0; index < text.size();) {
+    const unsigned char lead = static_cast<unsigned char>(text[index]);
+    size_t cp_len = utf8_codepoint_length(lead);
+    if (index + cp_len > text.size()) {
+      cp_len = 1;
+    }
+
+    chunk.append(text, index, cp_len);
+    ++codepoints_in_chunk;
+
+    const bool ascii_split_char =
+        cp_len == 1 &&
+        (lead == ' ' || lead == '\n' || lead == '\t' || lead == '.' ||
+         lead == '!' || lead == '?' || lead == ',' || lead == ';');
+    if (ascii_split_char || codepoints_in_chunk >= 24) {
       chunks.push_back(chunk);
       chunk.clear();
+      codepoints_in_chunk = 0;
     }
+    index += cp_len;
   }
   if (!chunk.empty()) {
     chunks.push_back(chunk);

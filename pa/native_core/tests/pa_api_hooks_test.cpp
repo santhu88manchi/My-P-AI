@@ -22,6 +22,7 @@ struct EventCollector {
 
 struct LlmCollector {
   std::string token_stream;
+  std::vector<std::string> token_chunks;
   std::string final_text;
   int status_code = -1;
   bool cancel_on_first_token = false;
@@ -47,6 +48,7 @@ void LlmTokenCallback(const char* token, void* user_data) {
     return;
   }
   auto* collector = static_cast<LlmCollector*>(user_data);
+  collector->token_chunks.emplace_back(token);
   collector->token_stream += token;
   if (collector->cancel_on_first_token && !collector->cancel_invoked) {
     collector->cancel_invoked = true;
@@ -78,6 +80,71 @@ bool IsSupportedLanguageCode(const char* code) {
   }
   const std::string value(code);
   return value == "te" || value == "hi" || value == "en";
+}
+
+bool IsUtf8ContinuationByte(unsigned char byte) {
+  return (byte & 0xC0U) == 0x80U;
+}
+
+bool IsValidUtf8(const std::string& text) {
+  for (size_t index = 0; index < text.size();) {
+    const unsigned char lead = static_cast<unsigned char>(text[index]);
+    if ((lead & 0x80U) == 0U) {
+      ++index;
+      continue;
+    }
+
+    size_t expected_continuations = 0;
+    unsigned char min_second = 0x80U;
+    unsigned char max_second = 0xBFU;
+    if (lead >= 0xC2U && lead <= 0xDFU) {
+      expected_continuations = 1;
+    } else if (lead == 0xE0U) {
+      expected_continuations = 2;
+      min_second = 0xA0U;
+    } else if (lead >= 0xE1U && lead <= 0xECU) {
+      expected_continuations = 2;
+    } else if (lead == 0xEDU) {
+      expected_continuations = 2;
+      max_second = 0x9FU;
+    } else if (lead >= 0xEEU && lead <= 0xEFU) {
+      expected_continuations = 2;
+    } else if (lead == 0xF0U) {
+      expected_continuations = 3;
+      min_second = 0x90U;
+    } else if (lead >= 0xF1U && lead <= 0xF3U) {
+      expected_continuations = 3;
+    } else if (lead == 0xF4U) {
+      expected_continuations = 3;
+      max_second = 0x8FU;
+    } else {
+      return false;
+    }
+
+    if (index + expected_continuations >= text.size()) {
+      return false;
+    }
+
+    const unsigned char second = static_cast<unsigned char>(text[index + 1]);
+    if (second < min_second || second > max_second) {
+      return false;
+    }
+    for (size_t offset = 1; offset <= expected_continuations; ++offset) {
+      const unsigned char current =
+          static_cast<unsigned char>(text[index + offset]);
+      if (!IsUtf8ContinuationByte(current)) {
+        return false;
+      }
+    }
+    index += expected_continuations + 1;
+  }
+  return true;
+}
+
+void AssertCollectorTokenChunksAreUtf8(const LlmCollector& collector) {
+  for (const auto& token : collector.token_chunks) {
+    assert(IsValidUtf8(token));
+  }
 }
 
 }  // namespace
@@ -114,6 +181,7 @@ int main() {
   assert(pa_llm_generate("नमस्ते", LlmTokenCallback, LlmDoneCallback,
                          &hindi_script_reply) == PA_OK);
   assert(hindi_script_reply.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(hindi_script_reply);
   assert(hindi_script_reply.final_text.find("नमस्ते") != std::string::npos ||
          hindi_script_reply.final_text.find("आप") != std::string::npos);
 
@@ -121,6 +189,7 @@ int main() {
   assert(pa_llm_generate("నమస్తే", LlmTokenCallback, LlmDoneCallback,
                          &telugu_script_reply) == PA_OK);
   assert(telugu_script_reply.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(telugu_script_reply);
   assert(telugu_script_reply.final_text.find("నమస్తే") != std::string::npos ||
          telugu_script_reply.final_text.find("మీ") != std::string::npos);
 
@@ -241,12 +310,14 @@ int main() {
                          LlmDoneCallback,
                          &teach_hindi_ack) == PA_OK);
   assert(teach_hindi_ack.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(teach_hindi_ack);
   assert(teach_hindi_ack.final_text.find(u8"ठीक है") != std::string::npos);
 
   LlmCollector taught_hindi_reply;
   assert(pa_llm_generate(u8"नमस्ते!", LlmTokenCallback, LlmDoneCallback,
                          &taught_hindi_reply) == PA_OK);
   assert(taught_hindi_reply.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(taught_hindi_reply);
   assert(taught_hindi_reply.final_text.find(u8"आपने मुझे जो सिखाया") !=
          std::string::npos);
   assert(taught_hindi_reply.final_text.find(u8"नमस्कार") != std::string::npos);
@@ -258,12 +329,14 @@ int main() {
                          LlmDoneCallback,
                          &teach_telugu_ack) == PA_OK);
   assert(teach_telugu_ack.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(teach_telugu_ack);
   assert(teach_telugu_ack.final_text.find(u8"సరే") != std::string::npos);
 
   LlmCollector taught_telugu_reply;
   assert(pa_llm_generate(u8"హాయ్", LlmTokenCallback, LlmDoneCallback,
                          &taught_telugu_reply) == PA_OK);
   assert(taught_telugu_reply.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(taught_telugu_reply);
   assert(taught_telugu_reply.final_text.find(u8"మీరు నాకు నేర్పింది") !=
          std::string::npos);
   assert(taught_telugu_reply.final_text.find(u8"నమస్కారం") !=
@@ -275,6 +348,7 @@ int main() {
                          LlmDoneCallback,
                          &incomplete_hindi_teach_request) == PA_OK);
   assert(incomplete_hindi_teach_request.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(incomplete_hindi_teach_request);
   assert(incomplete_hindi_teach_request.final_text.find(u8"ऐसे कहें") !=
          std::string::npos);
 
@@ -284,6 +358,7 @@ int main() {
                          LlmDoneCallback,
                          &incomplete_telugu_teach_request) == PA_OK);
   assert(incomplete_telugu_teach_request.status_code == 0);
+  AssertCollectorTokenChunksAreUtf8(incomplete_telugu_teach_request);
   assert(incomplete_telugu_teach_request.final_text.find(u8"ఇలా చెప్పండి") !=
          std::string::npos);
 
