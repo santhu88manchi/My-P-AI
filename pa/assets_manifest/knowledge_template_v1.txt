@@ -1,0 +1,7 @@
+PA-KNOWLEDGE-V1
+# category|language|keywords_csv|answer
+science|en|speed of light,light speed|The speed of light in vacuum is about 299,792,458 m/s.
+math|en|perimeter of square,square perimeter|Perimeter of a square is 4 multiplied by side length.
+geography|*|capital of japan,japan capital|The capital of Japan is Tokyo.
+biology|hi|human heart,heart function|मानव हृदय रक्त को पूरे शरीर में पंप करता है।
+science|te|photosynthesis,plants food|మొక్కలు సూర్యకాంతితో ఆహారం తయారు చేసే ప్రక్రియను ఫోటోసింథసిస్ అంటారు.

@@ -1,0 +1,22 @@
+{
+  "voices": [
+    {
+      "id": "piper-te-female-1",
+      "lang": "te",
+      "engine": "piper",
+      "sample_rate_hz": 22050
+    },
+    {
+      "id": "piper-hi-female-1",
+      "lang": "hi",
+      "engine": "piper",
+      "sample_rate_hz": 22050
+    },
+    {
+      "id": "piper-en-female-1",
+      "lang": "en",
+      "engine": "piper",
+      "sample_rate_hz": 22050
+    }
+  ]
+}

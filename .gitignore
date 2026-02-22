@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+pa/.idea/
+
+# Native build artifacts
+pa/native_core/build*/
+
+# Local run artifacts
+*.logcat
