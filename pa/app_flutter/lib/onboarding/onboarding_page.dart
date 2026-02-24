@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../profiles/profile_controller.dart';
-import '../profiles/profile_settings.dart';
 import '../routes.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -13,13 +12,9 @@ class OnboardingPage extends StatefulWidget {
 
 class _OnboardingPageState extends State<OnboardingPage> {
   final _nameController = TextEditingController();
-  final _instructionsController = TextEditingController();
   final _profileController = PaProfileController.instance;
 
   bool _ageVerified = false;
-  bool _adultModeEnabled = true;
-  bool _learningEnabled = true;
-  int _wakewordMode = PaWakewordMode.background;
 
   @override
   void initState() {
@@ -30,7 +25,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _instructionsController.dispose();
     super.dispose();
   }
 
@@ -38,10 +32,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final created = _profileController.createProfile(
       displayName: _nameController.text,
       ageVerified: _ageVerified,
-      adultModeEnabled: _adultModeEnabled,
-      learningEnabled: _learningEnabled,
-      wakewordMode: _wakewordMode,
-      customSystemInstructions: _instructionsController.text,
     );
 
     if (!created) {
@@ -51,7 +41,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
 
-    Navigator.of(context).pushNamedAndRemoveUntil(PaRoutes.chat, (route) => false);
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(PaRoutes.chat, (route) => false);
   }
 
   @override
@@ -64,7 +55,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Create your adult profile',
+              'Create your profile',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -76,52 +67,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              value: _wakewordMode,
-              items: PaWakewordMode.all
-                  .map(
-                    (mode) => DropdownMenuItem<int>(
-                      value: mode,
-                      child: Text(PaWakewordMode.label(mode)),
-                    ),
-                  )
-                  .toList(growable: false),
-              onChanged: (value) {
-                if (value == null) {
-                  return;
-                }
-                setState(() {
-                  _wakewordMode = value;
-                });
-              },
-              decoration: const InputDecoration(
-                labelText: 'Wake word mode',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SwitchListTile(
-              value: _adultModeEnabled,
-              onChanged: (value) {
-                setState(() {
-                  _adultModeEnabled = value;
-                });
-              },
-              title: const Text('Adult mode'),
-              subtitle: const Text('Allow consensual 18+ explicit content.'),
-            ),
-            SwitchListTile(
-              value: _learningEnabled,
-              onChanged: (value) {
-                setState(() {
-                  _learningEnabled = value;
-                });
-              },
-              title: const Text('Learning enabled'),
-              subtitle: const Text(
-                'Learn from experience and conversation by default.',
-              ),
-            ),
             CheckboxListTile(
               value: _ageVerified,
               onChanged: (value) {
@@ -133,15 +78,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               subtitle: const Text('This app is for adults only.'),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: _instructionsController,
-              minLines: 3,
-              maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'Custom system instructions (optional)',
-                hintText: 'Example: Always be concise and playful.',
-                border: OutlineInputBorder(),
-              ),
+            Text(
+              'All engine and behavior settings are available in Settings after profile creation.',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
             ElevatedButton(

@@ -16,7 +16,8 @@ class PaProfileController extends ChangeNotifier {
   static const _storageVersion = 1;
   static const _storageFileName = 'profiles_v1.json';
 
-  final Map<String, PaProfileSettings> _profiles = <String, PaProfileSettings>{};
+  final Map<String, PaProfileSettings> _profiles =
+      <String, PaProfileSettings>{};
 
   String? _activeProfileId;
   String _statusMessage = 'Create your first profile to start.';
@@ -28,7 +29,8 @@ class PaProfileController extends ChangeNotifier {
   bool _initialized = false;
   bool _initializing = false;
 
-  List<PaProfileSettings> get profiles => _profiles.values.toList(growable: false);
+  List<PaProfileSettings> get profiles =>
+      _profiles.values.toList(growable: false);
 
   PaProfileSettings? get activeProfile {
     final id = _activeProfileId;
@@ -66,10 +68,24 @@ class PaProfileController extends ChangeNotifier {
   bool createProfile({
     required String displayName,
     required bool ageVerified,
-    required bool adultModeEnabled,
-    required bool learningEnabled,
-    required int wakewordMode,
-    required String customSystemInstructions,
+    bool adultModeEnabled = true,
+    bool learningEnabled = true,
+    int wakewordMode = PaWakewordMode.background,
+    double wakewordSensitivity = PaProfileSettings.defaultWakewordSensitivity,
+    String customSystemInstructions = '',
+    String llmModelPath = PaProfileSettings.defaultLlmModelPath,
+    int llmThreads = PaProfileSettings.defaultLlmThreads,
+    int llmContextTokens = PaProfileSettings.defaultLlmContextTokens,
+    String sttModelPath = PaProfileSettings.defaultSttModelPath,
+    int sttThreads = PaProfileSettings.defaultSttThreads,
+    String wakewordBackend = PaProfileSettings.defaultWakewordBackend,
+    String sttBackend = PaProfileSettings.defaultSttBackend,
+    String llmBackend = PaProfileSettings.defaultLlmBackend,
+    String ttsBackend = PaProfileSettings.defaultTtsBackend,
+    String ttsVoiceGender = PaProfileSettings.defaultTtsVoiceGender,
+    bool autoSpeakResponses = PaProfileSettings.defaultAutoSpeakResponses,
+    String preferredLanguage = PaProfileSettings.defaultPreferredLanguage,
+    String uiScalePreset = PaProfileSettings.defaultUiScalePreset,
   }) {
     if (displayName.trim().isEmpty) {
       _statusMessage = 'Profile name is required.';
@@ -90,7 +106,38 @@ class PaProfileController extends ChangeNotifier {
       adultModeEnabled: adultModeEnabled,
       learningEnabled: learningEnabled,
       wakewordMode: wakewordMode,
+      wakewordSensitivity: wakewordSensitivity,
       customSystemInstructions: customSystemInstructions.trim(),
+      llmModelPath: llmModelPath.trim().isEmpty
+          ? PaProfileSettings.defaultLlmModelPath
+          : llmModelPath.trim(),
+      llmThreads:
+          llmThreads > 0 ? llmThreads : PaProfileSettings.defaultLlmThreads,
+      llmContextTokens: llmContextTokens > 0
+          ? llmContextTokens
+          : PaProfileSettings.defaultLlmContextTokens,
+      sttModelPath: sttModelPath.trim().isEmpty
+          ? PaProfileSettings.defaultSttModelPath
+          : sttModelPath.trim(),
+      sttThreads:
+          sttThreads > 0 ? sttThreads : PaProfileSettings.defaultSttThreads,
+      wakewordBackend: wakewordBackend.trim().isEmpty
+          ? PaProfileSettings.defaultWakewordBackend
+          : wakewordBackend.trim(),
+      sttBackend: sttBackend.trim().isEmpty
+          ? PaProfileSettings.defaultSttBackend
+          : sttBackend.trim(),
+      llmBackend: llmBackend.trim().isEmpty
+          ? PaProfileSettings.defaultLlmBackend
+          : llmBackend.trim(),
+      ttsBackend: ttsBackend.trim().isEmpty
+          ? PaProfileSettings.defaultTtsBackend
+          : ttsBackend.trim(),
+      ttsVoiceGender: PaProfileSettings.normalizeTtsVoiceGender(ttsVoiceGender),
+      autoSpeakResponses: autoSpeakResponses,
+      preferredLanguage:
+          PaProfileSettings.normalizePreferredLanguage(preferredLanguage),
+      uiScalePreset: PaProfileSettings.normalizeUiScalePreset(uiScalePreset),
     );
 
     _profiles[profileId] = profile;
@@ -125,17 +172,113 @@ class PaProfileController extends ChangeNotifier {
   }
 
   void updateLearningEnabled(bool enabled) {
-    _updateActiveProfile((profile) => profile.copyWith(learningEnabled: enabled));
+    _updateActiveProfile(
+        (profile) => profile.copyWith(learningEnabled: enabled));
   }
 
   void updateWakewordMode(int wakewordMode) {
-    _updateActiveProfile((profile) => profile.copyWith(wakewordMode: wakewordMode));
+    _updateActiveProfile(
+        (profile) => profile.copyWith(wakewordMode: wakewordMode));
+  }
+
+  void updateWakewordSensitivity(double sensitivity) {
+    final clamped = (sensitivity.clamp(0.05, 1.0) as num).toDouble();
+    _updateActiveProfile(
+      (profile) => profile.copyWith(wakewordSensitivity: clamped),
+    );
   }
 
   void updateCustomInstructions(String customSystemInstructions) {
     _updateActiveProfile(
       (profile) => profile.copyWith(
         customSystemInstructions: customSystemInstructions.trim(),
+      ),
+    );
+  }
+
+  void updateLlmConfig({
+    required String modelPath,
+    required int threads,
+    required int contextTokens,
+  }) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        llmModelPath: modelPath.trim().isEmpty
+            ? PaProfileSettings.defaultLlmModelPath
+            : modelPath.trim(),
+        llmThreads: threads > 0 ? threads : PaProfileSettings.defaultLlmThreads,
+        llmContextTokens: contextTokens > 0
+            ? contextTokens
+            : PaProfileSettings.defaultLlmContextTokens,
+      ),
+    );
+  }
+
+  void updateSttConfig({
+    required String modelPath,
+    required int threads,
+  }) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        sttModelPath: modelPath.trim().isEmpty
+            ? PaProfileSettings.defaultSttModelPath
+            : modelPath.trim(),
+        sttThreads: threads > 0 ? threads : PaProfileSettings.defaultSttThreads,
+      ),
+    );
+  }
+
+  void updateRuntimeBackends({
+    required String wakewordBackend,
+    required String sttBackend,
+    required String llmBackend,
+    required String ttsBackend,
+  }) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        wakewordBackend: wakewordBackend.trim().isEmpty
+            ? PaProfileSettings.defaultWakewordBackend
+            : wakewordBackend.trim(),
+        sttBackend: sttBackend.trim().isEmpty
+            ? PaProfileSettings.defaultSttBackend
+            : sttBackend.trim(),
+        llmBackend: llmBackend.trim().isEmpty
+            ? PaProfileSettings.defaultLlmBackend
+            : llmBackend.trim(),
+        ttsBackend: ttsBackend.trim().isEmpty
+            ? PaProfileSettings.defaultTtsBackend
+            : ttsBackend.trim(),
+      ),
+    );
+  }
+
+  void updateAutoSpeakResponses(bool enabled) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(autoSpeakResponses: enabled),
+    );
+  }
+
+  void updateTtsVoiceGender(String voiceGender) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        ttsVoiceGender: PaProfileSettings.normalizeTtsVoiceGender(voiceGender),
+      ),
+    );
+  }
+
+  void updatePreferredLanguage(String languageCode) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        preferredLanguage:
+            PaProfileSettings.normalizePreferredLanguage(languageCode),
+      ),
+    );
+  }
+
+  void updateUiScalePreset(String uiScalePreset) {
+    _updateActiveProfile(
+      (profile) => profile.copyWith(
+        uiScalePreset: PaProfileSettings.normalizeUiScalePreset(uiScalePreset),
       ),
     );
   }
@@ -184,6 +327,18 @@ class PaProfileController extends ChangeNotifier {
   void _applyPolicy(PaEngine engine, PaProfileSettings profile) {
     final adultCode = engine.setAdultMode(profile.adultModeEnabled);
     final learningCode = engine.setLearningEnabled(profile.learningEnabled);
+    final runtimeCode = engine.setRuntimeBackends(
+      wakewordBackend: profile.wakewordBackend,
+      sttBackend: profile.sttBackend,
+      llmBackend: profile.llmBackend,
+      ttsBackend: profile.ttsBackend,
+    );
+    final sttCode = engine.sttLoad(
+      modelPath: profile.sttModelPath,
+      threads: profile.sttThreads,
+      languageHint: profile.preferredLanguage,
+    );
+    engine.invalidateLlmSession(unloadNative: true);
 
     final instructions = profile.customSystemInstructions;
     final instructionsCode = instructions.isEmpty
@@ -193,15 +348,17 @@ class PaProfileController extends ChangeNotifier {
     engine.wakewordStop();
     final wakewordCode = engine.wakewordStart(
       mode: profile.wakewordMode,
-      sensitivity: 0.6,
+      sensitivity: profile.wakewordSensitivity,
     );
 
     if (adultCode != 0 ||
         learningCode != 0 ||
+        runtimeCode != 0 ||
+        sttCode != 0 ||
         instructionsCode != 0 ||
         wakewordCode != 0) {
       _statusMessage =
-          'Some profile settings failed to sync (codes: adult=$adultCode, learning=$learningCode, instructions=$instructionsCode, wakeword=$wakewordCode).';
+          'Some profile settings failed to sync (codes: adult=$adultCode, learning=$learningCode, runtime=$runtimeCode, stt=$sttCode, instructions=$instructionsCode, wakeword=$wakewordCode).';
     }
   }
 
@@ -301,10 +458,12 @@ class PaProfileController extends ChangeNotifier {
       }
 
       if (_profiles.isNotEmpty) {
-        _statusMessage = 'Loaded ${_profiles.length} profile(s) from local storage.';
+        _statusMessage =
+            'Loaded ${_profiles.length} profile(s) from local storage.';
       }
     } catch (_) {
-      _statusMessage = 'Failed to load saved profiles; continuing with in-memory state.';
+      _statusMessage =
+          'Failed to load saved profiles; continuing with in-memory state.';
     }
   }
 

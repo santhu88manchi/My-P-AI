@@ -1,9 +1,56 @@
 #include "experience_store.h"
 
+#include <cctype>
+#include <cstddef>
 #include <sstream>
+#include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace pa {
+
+namespace {
+
+std::vector<std::string> ExtractNormalizedTokens(const std::string& text) {
+  if (text.empty()) {
+    return {};
+  }
+
+  bool has_non_ascii = false;
+  for (unsigned char uch : text) {
+    if (uch >= 128U) {
+      has_non_ascii = true;
+      break;
+    }
+  }
+
+  std::string normalized;
+  normalized.reserve(text.size());
+  for (unsigned char uch : text) {
+    if (uch < 128U) {
+      if (std::isalnum(uch)) {
+        normalized.push_back(static_cast<char>(std::tolower(uch)));
+      } else {
+        normalized.push_back(' ');
+      }
+      continue;
+    }
+
+    // Preserve UTF-8 bytes for non-Latin scripts so token overlap works for
+    // Telugu/Hindi memory entries.
+    normalized.push_back(static_cast<char>(uch));
+  }
+
+  std::vector<std::string> tokens;
+  std::istringstream stream(normalized);
+  std::string token;
+  while (stream >> token) {
+    tokens.push_back(token);
+  }
+  return tokens;
+}
+
+}  // namespace
 
 void ExperienceStore::Add(const Experience& experience) {
   experiences_.push_back(experience);
@@ -15,6 +62,29 @@ void ExperienceStore::Clear() {
 
 size_t ExperienceStore::Size() const {
   return experiences_.size();
+}
+
+std::optional<Experience> ExperienceStore::GetByIndex(size_t index) const {
+  if (index >= experiences_.size()) {
+    return std::nullopt;
+  }
+  return experiences_[index];
+}
+
+bool ExperienceStore::UpdateByIndex(size_t index, const Experience& experience) {
+  if (index >= experiences_.size()) {
+    return false;
+  }
+  experiences_[index] = experience;
+  return true;
+}
+
+bool ExperienceStore::DeleteByIndex(size_t index) {
+  if (index >= experiences_.size()) {
+    return false;
+  }
+  experiences_.erase(experiences_.begin() + static_cast<std::ptrdiff_t>(index));
+  return true;
 }
 
 std::optional<Experience> ExperienceStore::FindMostRelevant(
@@ -44,22 +114,21 @@ int ExperienceStore::Score(const Experience& experience,
                            const std::string& query,
                            const std::string& preferred_lang) const {
   std::unordered_set<std::string> query_words;
-  {
-    std::istringstream q_stream(query);
-    std::string token;
-    while (q_stream >> token) {
-      query_words.insert(token);
-    }
+  for (const auto& token : ExtractNormalizedTokens(query)) {
+    query_words.insert(token);
+  }
+  if (query_words.empty()) {
+    return 0;
   }
 
   int overlap = 0;
-  {
-    std::istringstream e_stream(experience.user_text);
-    std::string token;
-    while (e_stream >> token) {
-      if (query_words.find(token) != query_words.end()) {
-        ++overlap;
-      }
+  std::unordered_set<std::string> experience_words;
+  for (const auto& token : ExtractNormalizedTokens(experience.user_text)) {
+    experience_words.insert(token);
+  }
+  for (const auto& token : experience_words) {
+    if (query_words.find(token) != query_words.end()) {
+      ++overlap;
     }
   }
 

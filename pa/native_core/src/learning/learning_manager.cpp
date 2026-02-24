@@ -47,6 +47,33 @@ std::optional<LearningHint> LearningManager::BuildHint(const std::string& user_t
   return hint;
 }
 
+std::optional<Experience> LearningManager::GetExperienceAt(size_t index) const {
+  return store_.GetByIndex(index);
+}
+
+bool LearningManager::UpdateExperienceAt(size_t index,
+                                         const std::string& user_text,
+                                         const std::string& assistant_text,
+                                         const std::string& language,
+                                         int32_t user_feedback,
+                                         int64_t timestamp_ms) {
+  if (user_text.empty() || assistant_text.empty()) {
+    return false;
+  }
+
+  Experience experience;
+  experience.user_text = user_text;
+  experience.assistant_text = assistant_text;
+  experience.language = language;
+  experience.user_feedback = user_feedback;
+  experience.timestamp_ms = timestamp_ms;
+  return store_.UpdateByIndex(index, experience);
+}
+
+bool LearningManager::DeleteExperienceAt(size_t index) {
+  return store_.DeleteByIndex(index);
+}
+
 void LearningManager::ResetProfile() {
   store_.Clear();
 }

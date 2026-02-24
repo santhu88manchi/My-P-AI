@@ -38,6 +38,11 @@
 - `pa_learning_ingest_turn(user_text, assistant_text, language, user_feedback)`
 - `pa_learning_get_hint(user_text, language, out_hint)`
 - `pa_learning_hint_free(hint)`
+- `pa_learning_get_experience_count(out_count)`
+- `pa_learning_get_experience_at(index, out_experience)`
+- `pa_learning_update_experience_at(index, user_text, assistant_text, language, user_feedback)`
+- `pa_learning_delete_experience_at(index)`
+- `pa_learning_experience_free(experience)`
 - Automatic ingestion path:
   native voice pipeline tracks `STT final -> LLM final` and calls learning ingestion automatically.
 

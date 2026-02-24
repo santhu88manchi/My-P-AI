@@ -22,6 +22,69 @@ void TestScienceLookup() {
   assert(hit->text.find("299,792,458") != std::string::npos);
 }
 
+void TestConversationLookup() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("Hi there", "en");
+  assert(hit.has_value());
+  assert(hit->category == "conversation");
+  assert(hit->text.find("Hello") != std::string::npos);
+}
+
+void TestEmpathyLookup() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("I feel sad today", "en");
+  assert(hit.has_value());
+  assert(hit->category == "empathy");
+  assert(hit->text.find("sorry") != std::string::npos ||
+         hit->text.find("here") != std::string::npos);
+}
+
+void TestHindiConversationLookup() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("नमस्ते", "hi");
+  assert(hit.has_value());
+  assert(hit->category == "conversation");
+  assert(hit->text.find("नमस्ते") != std::string::npos ||
+         hit->text.find("आप") != std::string::npos);
+}
+
+void TestTeluguConversationLookup() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("నమస్తే", "te");
+  assert(hit.has_value());
+  assert(hit->category == "conversation");
+  assert(hit->text.find("నమస్తే") != std::string::npos ||
+         hit->text.find("మీ") != std::string::npos);
+}
+
+void TestPreferredHindiForAsciiGreeting() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("Hi there", "hi");
+  assert(hit.has_value());
+  assert(hit->category == "conversation");
+  assert(hit->text.find("नमस्ते") != std::string::npos ||
+         hit->text.find("आप") != std::string::npos);
+}
+
+void TestPreferredTeluguForAsciiGreeting() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("Hello", "te");
+  assert(hit.has_value());
+  assert(hit->category == "conversation");
+  assert(hit->text.find("నమస్తే") != std::string::npos ||
+         hit->text.find("మీ") != std::string::npos);
+}
+
+void TestPreferredHindiForScienceAnswer() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("What is gravity?", "hi");
+  assert(hit.has_value());
+  assert(hit->category == "science");
+  assert(hit->text.find("गुरुत्वाकर्षण") != std::string::npos ||
+         hit->text.find("खींचता") != std::string::npos);
+}
+
+void TestPreferredTeluguForScienceAnswer() {
+  const auto hit = pa::BasicKnowledgeBase::Lookup("What is gravity?", "te");
+  assert(hit.has_value());
+  assert(hit->category == "science");
+  assert(hit->text.find("గురుత్వాకర్షణ") != std::string::npos ||
+         hit->text.find("శక్తి") != std::string::npos);
+}
+
 void TestUnknownLookup() {
   const auto hit = pa::BasicKnowledgeBase::Lookup(
       "Explain quantum field renormalization.", "en");
@@ -34,7 +97,7 @@ void TestExternalImportLookupAndClear() {
     std::ofstream out(file_path);
     out << "PA-KNOWLEDGE-V1\n";
     out << "science|en|quantum mechanics,quantum|Quantum mechanics studies very small particles.\n";
-    out << "general knowledge|*|tokyo,japan capital|Tokyo is the capital of Japan.\n";
+    out << "general knowledge|*|tokyo,japan capital,capital of japan|Tokyo is the capital of Japan.\n";
   }
 
   std::string import_message;
@@ -59,6 +122,14 @@ void TestExternalImportLookupAndClear() {
 int main() {
   TestArithmeticLookup();
   TestScienceLookup();
+  TestConversationLookup();
+  TestEmpathyLookup();
+  TestHindiConversationLookup();
+  TestTeluguConversationLookup();
+  TestPreferredHindiForAsciiGreeting();
+  TestPreferredTeluguForAsciiGreeting();
+  TestPreferredHindiForScienceAnswer();
+  TestPreferredTeluguForScienceAnswer();
   TestUnknownLookup();
   TestExternalImportLookupAndClear();
 

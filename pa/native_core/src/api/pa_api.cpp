@@ -220,37 +220,37 @@ std::string normalize_language_code(std::string language_code,
 
 std::string build_unknown_child_reply(const std::string& language_code) {
   if (language_code == "te") {
-    return "నాకు ఇది ఇంకా తెలియదు. దయచేసి నాకు నేర్పండి, నేను గుర్తుంచుకుంటాను.";
+    return "ఇది గురించి పూర్తి సమాధానం నాకు ఇంకా తెలియదు, కానీ నేర్చుకోవాలనుకుంటున్నాను. మీరు ఒక్కసారి నేర్పితే, తర్వాత గుర్తుంచుకుంటాను.";
   }
   if (language_code == "hi") {
-    return "मुझे यह अभी नहीं पता। कृपया मुझे सिखाइए, मैं इसे याद रखूंगा।";
+    return "मुझे इसका पूरा जवाब अभी नहीं पता, लेकिन मैं सीखना चाहता हूँ। आप एक बार सिखाइए, मैं अगली बार याद रखूंगा।";
   }
-  return "I do not know this yet. Please teach me, and I will remember it.";
+  return "I am not fully sure about this yet, but I want to help. Teach me once and I will remember it next time.";
 }
 
 std::string build_learned_reply(const std::string& language_code,
                                 const std::string& learned_text) {
   if (language_code == "te") {
-    return "మీరు నాకు నేర్పింది: " + learned_text +
-           " ఇది తప్పైతే సరిదిద్దండి, నేను అప్డేట్ అవుతాను.";
+    return "మీ నుంచి నేర్చుకున్నది ఇది: " + learned_text +
+           " ఏదైనా మార్చాలి అనిపిస్తే చెప్పండి, వెంటనే అప్డేట్ చేస్తాను.";
   }
   if (language_code == "hi") {
-    return "आपने मुझे जो सिखाया: " + learned_text +
-           " अगर यह गलत है तो मुझे सुधार दीजिए, मैं अपडेट कर दूंगा।";
+    return "आपसे मैंने यह सीखा है: " + learned_text +
+           " इसमें बदलाव चाहिए तो बताइए, मैं तुरंत अपडेट कर दूंगा।";
   }
-  return "From what you taught me: " + learned_text +
-         " If this is wrong, correct me and I will update.";
+  return "Here is what I remember from you: " + learned_text +
+         " If you want any change, tell me and I will update it.";
 }
 
 std::string build_curriculum_reply(const std::string& language_code,
                                    const std::string& curriculum_text) {
   if (language_code == "te") {
-    return "నా ప్రాథమిక జ్ఞానంలో: " + curriculum_text;
+    return "సరే. " + curriculum_text;
   }
   if (language_code == "hi") {
-    return "मेरे बुनियादी ज्ञान में: " + curriculum_text;
+    return "ज़रूर। " + curriculum_text;
   }
-  return "From my basic knowledge: " + curriculum_text;
+  return "Sure. " + curriculum_text;
 }
 
 bool is_conversational_category(const std::string& category) {
@@ -480,25 +480,25 @@ std::string build_teaching_ack_reply(const std::string& language_code,
                                      const std::string& trigger,
                                      const std::string& response) {
   if (language_code == "te") {
-    return "సరే. మీరు \"" + trigger + "\" అంటే, నేను \"" + response +
+    return "అద్భుతం. మీరు \"" + trigger + "\" అంటే, నేను \"" + response +
            "\" అంటాను.";
   }
   if (language_code == "hi") {
-    return "ठीक है। जब आप \"" + trigger + "\" कहेंगे, मैं \"" + response +
+    return "बढ़िया। जब आप \"" + trigger + "\" कहेंगे, मैं \"" + response +
            "\" कहूंगा।";
   }
-  return "Got it. When you say \"" + trigger + "\", I will respond: " +
+  return "Perfect. When you say \"" + trigger + "\", I will respond: " +
          response;
 }
 
 std::string build_learning_disabled_reply(const std::string& language_code) {
   if (language_code == "te") {
-    return "లెర్నింగ్ సెట్టింగ్ ఆఫ్‌లో ఉంది. గుర్తుంచుకోవడానికి లెర్నింగ్‌ను ఆన్ చేయండి.";
+    return "నేను ఇది నేర్చుకోగలను, కానీ లెర్నింగ్ సెట్టింగ్ ఆఫ్‌లో ఉంది. సెట్టింగ్స్‌లో ఆన్ చేస్తే గుర్తుంచుకుంటాను.";
   }
   if (language_code == "hi") {
-    return "लर्निंग सेटिंग अभी बंद है। याद रखने के लिए लर्निंग चालू करें।";
+    return "मैं यह सीख सकता हूँ, लेकिन लर्निंग सेटिंग बंद है। सेटिंग्स में इसे चालू करें, फिर मैं याद रखूंगा।";
   }
-  return "Learning is turned off in settings. Enable learning so I can remember this.";
+  return "I can learn this, but learning is turned off in settings. Turn it on and I will remember.";
 }
 
 std::string build_teaching_example_reply(const std::string& language_code) {

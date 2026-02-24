@@ -55,6 +55,12 @@ if(BUILD_TESTING)
   target_link_libraries(pa_stt_engine_tests PRIVATE pa_native_core)
   add_test(NAME pa_stt_engine_tests COMMAND pa_stt_engine_tests)
 
+  add_executable(pa_tts_engine_tests
+    tests/tts_engine_test.cpp
+  )
+  target_link_libraries(pa_tts_engine_tests PRIVATE pa_native_core)
+  add_test(NAME pa_tts_engine_tests COMMAND pa_tts_engine_tests)
+
   add_executable(pa_basic_knowledge_tests
     tests/basic_knowledge_test.cpp
   )

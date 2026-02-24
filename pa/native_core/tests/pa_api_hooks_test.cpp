@@ -255,8 +255,10 @@ int main() {
   assert(pa_llm_generate(knowledge_query, LlmTokenCallback, LlmDoneCallback,
                          &learned_reply) == PA_OK);
   assert(learned_reply.status_code == 0);
-  assert(learned_reply.final_text.find("From what you taught me:") !=
-         std::string::npos);
+  assert(learned_reply.final_text.find("Here is what I remember from you:") !=
+             std::string::npos ||
+         learned_reply.final_text.find("From what you taught me:") !=
+             std::string::npos);
 
   const char* teach_prompt = "When I say hi, respond with Hello boss";
   LlmCollector teach_ack;
@@ -269,8 +271,10 @@ int main() {
   assert(pa_llm_generate("HI!", LlmTokenCallback, LlmDoneCallback,
                          &taught_hi_reply) == PA_OK);
   assert(taught_hi_reply.status_code == 0);
-  assert(taught_hi_reply.final_text.find("From what you taught me:") !=
-         std::string::npos);
+  assert(taught_hi_reply.final_text.find("Here is what I remember from you:") !=
+             std::string::npos ||
+         taught_hi_reply.final_text.find("From what you taught me:") !=
+             std::string::npos);
   assert(taught_hi_reply.final_text.find("Hello boss") != std::string::npos);
 
   const char* teach_prompt_response_first =
@@ -288,8 +292,10 @@ int main() {
   assert(pa_llm_generate("HELLO!!", LlmTokenCallback, LlmDoneCallback,
                          &taught_hello_reply) == PA_OK);
   assert(taught_hello_reply.status_code == 0);
-  assert(taught_hello_reply.final_text.find("From what you taught me:") !=
-         std::string::npos);
+  assert(taught_hello_reply.final_text.find("Here is what I remember from you:") !=
+             std::string::npos ||
+         taught_hello_reply.final_text.find("From what you taught me:") !=
+             std::string::npos);
   assert(taught_hello_reply.final_text.find("Welcome back") !=
          std::string::npos);
 
@@ -311,7 +317,8 @@ int main() {
                          &teach_hindi_ack) == PA_OK);
   assert(teach_hindi_ack.status_code == 0);
   AssertCollectorTokenChunksAreUtf8(teach_hindi_ack);
-  assert(teach_hindi_ack.final_text.find(u8"ठीक है") != std::string::npos);
+  assert(teach_hindi_ack.final_text.find(u8"ठीक है") != std::string::npos ||
+         teach_hindi_ack.final_text.find(u8"बढ़िया") != std::string::npos);
 
   LlmCollector taught_hindi_reply;
   assert(pa_llm_generate(u8"नमस्ते!", LlmTokenCallback, LlmDoneCallback,
@@ -330,7 +337,8 @@ int main() {
                          &teach_telugu_ack) == PA_OK);
   assert(teach_telugu_ack.status_code == 0);
   AssertCollectorTokenChunksAreUtf8(teach_telugu_ack);
-  assert(teach_telugu_ack.final_text.find(u8"సరే") != std::string::npos);
+  assert(teach_telugu_ack.final_text.find(u8"సరే") != std::string::npos ||
+         teach_telugu_ack.final_text.find(u8"అద్భుతం") != std::string::npos);
 
   LlmCollector taught_telugu_reply;
   assert(pa_llm_generate(u8"హాయ్", LlmTokenCallback, LlmDoneCallback,

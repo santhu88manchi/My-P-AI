@@ -24,9 +24,12 @@ class PaEngine {
       _onTtsAudioNoop,
     );
     _singleton ??= this;
+    _lastBindings = _bindings;
   }
 
   final PaBindings _bindings;
+  String? _activeLlmSignature;
+  bool _llmSessionLoaded = false;
 
   final _events = StreamController<PaEvent>.broadcast();
   late final NativeCallable<PaEventNativeCallback> _eventCallback;
@@ -42,6 +45,8 @@ class PaEngine {
       final code = _bindings.paInit(pathPtr);
       if (code == 0) {
         _bindings.paSetEventCallback(_eventCallback.nativeFunction, nullptr);
+        _activeLlmSignature = null;
+        _llmSessionLoaded = false;
       }
       return code;
     } finally {
@@ -50,7 +55,12 @@ class PaEngine {
   }
 
   int shutdown() {
-    return _bindings.paShutdown();
+    final code = _bindings.paShutdown();
+    if (code == 0) {
+      _activeLlmSignature = null;
+      _llmSessionLoaded = false;
+    }
+    return code;
   }
 
   int profileOpen({required String profileId, required String keyHandle}) {
@@ -78,6 +88,46 @@ class PaEngine {
 
   int interrupt() => _bindings.paPipelineInterrupt();
 
+  int setRuntimeBackends({
+    required String wakewordBackend,
+    required String sttBackend,
+    required String llmBackend,
+    required String ttsBackend,
+  }) {
+    final wakewordPtr = wakewordBackend.toNativeUtf8();
+    final sttPtr = sttBackend.toNativeUtf8();
+    final llmPtr = llmBackend.toNativeUtf8();
+    final ttsPtr = ttsBackend.toNativeUtf8();
+    try {
+      return _bindings.paRuntimeSetBackends(
+        wakewordPtr,
+        sttPtr,
+        llmPtr,
+        ttsPtr,
+      );
+    } finally {
+      malloc.free(wakewordPtr);
+      malloc.free(sttPtr);
+      malloc.free(llmPtr);
+      malloc.free(ttsPtr);
+    }
+  }
+
+  int sttLoad({
+    required String modelPath,
+    required int threads,
+    String languageHint = '',
+  }) {
+    final modelPtr = modelPath.toNativeUtf8();
+    final hintPtr = languageHint.toNativeUtf8();
+    try {
+      return _bindings.paSttLoad(modelPtr, threads, hintPtr);
+    } finally {
+      malloc.free(modelPtr);
+      malloc.free(hintPtr);
+    }
+  }
+
   PaSttResult? transcribeLastUtterance() {
     final out = malloc<PaSttResultNative>();
     try {
@@ -104,13 +154,71 @@ class PaEngine {
   }) {
     final modelPathPtr = modelPath.toNativeUtf8();
     try {
-      return _bindings.paLlmLoad(modelPathPtr, threads, contextTokens);
+      final code = _bindings.paLlmLoad(modelPathPtr, threads, contextTokens);
+      if (code == 0) {
+        _llmSessionLoaded = true;
+        _activeLlmSignature = _buildLlmSignature(
+          modelPath: modelPath,
+          threads: threads,
+          contextTokens: contextTokens,
+        );
+      }
+      return code;
     } finally {
       malloc.free(modelPathPtr);
     }
   }
 
-  int llmUnload() => _bindings.paLlmUnload();
+  int llmUnload() {
+    final code = _bindings.paLlmUnload();
+    if (code == 0) {
+      _llmSessionLoaded = false;
+      _activeLlmSignature = null;
+    }
+    return code;
+  }
+
+  int llmCancel() => _bindings.paLlmCancel();
+
+  int ensureLlmLoaded({
+    required String modelPath,
+    required int threads,
+    required int contextTokens,
+    bool forceReload = false,
+  }) {
+    if (modelPath.trim().isEmpty || threads <= 0 || contextTokens <= 0) {
+      return 1;
+    }
+
+    final signature = _buildLlmSignature(
+      modelPath: modelPath,
+      threads: threads,
+      contextTokens: contextTokens,
+    );
+    if (!forceReload && _llmSessionLoaded && _activeLlmSignature == signature) {
+      return 0;
+    }
+
+    if (_llmSessionLoaded) {
+      final unloadCode = llmUnload();
+      if (unloadCode != 0) {
+        return unloadCode;
+      }
+    }
+    return llmLoad(
+      modelPath: modelPath,
+      threads: threads,
+      contextTokens: contextTokens,
+    );
+  }
+
+  void invalidateLlmSession({bool unloadNative = false}) {
+    if (unloadNative && _llmSessionLoaded) {
+      llmUnload();
+    }
+    _llmSessionLoaded = false;
+    _activeLlmSignature = null;
+  }
 
   int llmGenerate(String prompt) {
     final promptPtr = prompt.toNativeUtf8();
@@ -273,40 +381,126 @@ class PaEngine {
     }
   }
 
+  int? learningExperienceCount() {
+    final out = malloc<Int32>();
+    try {
+      final code = _bindings.paLearningGetExperienceCount(out);
+      if (code != 0) {
+        return null;
+      }
+      return out.value;
+    } finally {
+      malloc.free(out);
+    }
+  }
+
+  PaLearningExperience? learningExperienceAt(int index) {
+    if (index < 0) {
+      return null;
+    }
+    final out = malloc<PaLearningExperienceNative>();
+    try {
+      final code = _bindings.paLearningGetExperienceAt(index, out);
+      if (code != 0) {
+        return null;
+      }
+      final experience = PaLearningExperience(
+        userText: _toNullableString(out.ref.userText) ?? '',
+        assistantText: _toNullableString(out.ref.assistantText) ?? '',
+        language: _toNullableString(out.ref.language) ?? 'en',
+        userFeedback: out.ref.userFeedback,
+        timestampMs: out.ref.timestampMs,
+      );
+      _bindings.paLearningExperienceFree(out);
+      return experience;
+    } finally {
+      malloc.free(out);
+    }
+  }
+
+  int updateLearningExperience({
+    required int index,
+    required String userText,
+    required String assistantText,
+    required String language,
+    int userFeedback = 0,
+  }) {
+    final userPtr = userText.toNativeUtf8();
+    final assistantPtr = assistantText.toNativeUtf8();
+    final languagePtr = language.toNativeUtf8();
+    try {
+      return _bindings.paLearningUpdateExperienceAt(
+        index,
+        userPtr,
+        assistantPtr,
+        languagePtr,
+        userFeedback,
+      );
+    } finally {
+      malloc.free(userPtr);
+      malloc.free(assistantPtr);
+      malloc.free(languagePtr);
+    }
+  }
+
+  int deleteLearningExperience(int index) {
+    return _bindings.paLearningDeleteExperienceAt(index);
+  }
+
   void dispose() {
     _eventCallback.close();
     _llmTokenCallback.close();
     _llmDoneCallback.close();
     _ttsAudioCallback.close();
     _events.close();
+    _llmSessionLoaded = false;
+    _activeLlmSignature = null;
     if (identical(_singleton, this)) {
       _singleton = null;
     }
   }
 
   static void _onNativeEvent(Pointer<PaEventNative> eventPtr, Pointer<Void> _) {
-    final engine = _singleton;
-    if (engine == null || eventPtr == nullptr) {
+    if (eventPtr == nullptr) {
       return;
     }
-    final event = eventPtr.ref;
-    engine._events.add(
-      PaEvent(
-        type: paEventTypeFromNative(event.type),
-        state: paStateFromNative(event.state),
-        code: event.code,
-        timestampMs: event.timestampMs,
-        text: _toNullableString(event.text),
-        language: _toNullableString(event.language),
-      ),
-    );
+
+    final engine = _singleton;
+    final bindings = engine?._bindings ?? _lastBindings;
+    if (bindings == null) {
+      return;
+    }
+
+    try {
+      if (engine == null) {
+        return;
+      }
+
+      final event = eventPtr.ref;
+      engine._events.add(
+        PaEvent(
+          type: paEventTypeFromNative(event.type),
+          state: paStateFromNative(event.state),
+          code: event.code,
+          timestampMs: event.timestampMs,
+          text: _toNullableString(event.text),
+          language: _toNullableString(event.language),
+        ),
+      );
+    } finally {
+      bindings.paEventFree(eventPtr);
+    }
   }
 
   static String? _toNullableString(Pointer<Utf8> ptr) {
     if (ptr == nullptr) {
       return null;
     }
-    return ptr.toDartString();
+    try {
+      return ptr.toDartString();
+    } catch (_) {
+      return null;
+    }
   }
 
   static void _onLlmTokenNoop(Pointer<Utf8> _, Pointer<Void> __) {}
@@ -321,7 +515,16 @@ class PaEngine {
     Pointer<Void> _____,
   ) {}
 
+  static String _buildLlmSignature({
+    required String modelPath,
+    required int threads,
+    required int contextTokens,
+  }) {
+    return '${modelPath.trim()}|$threads|$contextTokens';
+  }
+
   static PaEngine? _singleton;
+  static PaBindings? _lastBindings;
 
   static PaEngine singleton({PaBindings? bindings}) {
     _singleton ??= PaEngine(bindings: bindings);

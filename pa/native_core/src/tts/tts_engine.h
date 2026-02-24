@@ -18,7 +18,14 @@ class TtsEngine {
   void Stop();
 
  private:
+  enum class BackendKind {
+    kBuiltinSilence,
+    kPiperCli,
+  };
+
   bool loaded_ = false;
+  BackendKind backend_ = BackendKind::kBuiltinSilence;
+  std::string voice_pack_path_;
   std::string language_;
 };
 

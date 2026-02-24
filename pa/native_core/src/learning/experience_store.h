@@ -1,6 +1,7 @@
 #ifndef PA_LEARNING_EXPERIENCE_STORE_H_
 #define PA_LEARNING_EXPERIENCE_STORE_H_
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -15,6 +16,9 @@ class ExperienceStore {
   void Clear();
 
   size_t Size() const;
+  std::optional<Experience> GetByIndex(size_t index) const;
+  bool UpdateByIndex(size_t index, const Experience& experience);
+  bool DeleteByIndex(size_t index);
   std::optional<Experience> FindMostRelevant(const std::string& query,
                                              const std::string& preferred_lang) const;
 

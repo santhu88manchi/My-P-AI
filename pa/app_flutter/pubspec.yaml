@@ -9,8 +9,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  camera: ^0.11.0+2
   ffi: ^2.1.2
+  google_mlkit_text_recognition: ^0.15.0
+  image: ^4.2.0
   path_provider: ^2.1.5
+  video_thumbnail: ^0.5.6
+  google_mlkit_face_detection: ^0.13.2
+  flutter_tts: ^4.2.5
+  google_mlkit_object_detection: ^0.15.1
 
 dev_dependencies:
   flutter_test:

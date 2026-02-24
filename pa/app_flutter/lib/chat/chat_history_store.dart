@@ -54,6 +54,10 @@ class PaChatHistorySnapshot {
     required this.lastLanguage,
     required this.lastAssistantResponse,
     required this.actionStatus,
+    required this.perfTurns,
+    required this.perfErrors,
+    required this.perfAvgFirstTokenMs,
+    required this.perfAvgTotalMs,
     required this.promptText,
     required this.ttsText,
     required this.knowledgePath,
@@ -67,6 +71,10 @@ class PaChatHistorySnapshot {
     lastLanguage: 'en',
     lastAssistantResponse: '',
     actionStatus: '',
+    perfTurns: 0,
+    perfErrors: 0,
+    perfAvgFirstTokenMs: 0,
+    perfAvgTotalMs: 0,
     promptText: 'Teach me something new.',
     ttsText: 'Hello. I am ready to talk.',
     knowledgePath: '/tmp/pa_knowledge_import.txt',
@@ -79,6 +87,10 @@ class PaChatHistorySnapshot {
   final String lastLanguage;
   final String lastAssistantResponse;
   final String actionStatus;
+  final int perfTurns;
+  final int perfErrors;
+  final int perfAvgFirstTokenMs;
+  final int perfAvgTotalMs;
   final String promptText;
   final String ttsText;
   final String knowledgePath;
@@ -92,6 +104,10 @@ class PaChatHistorySnapshot {
       'last_language': lastLanguage,
       'last_assistant_response': lastAssistantResponse,
       'action_status': actionStatus,
+      'perf_turns': perfTurns,
+      'perf_errors': perfErrors,
+      'perf_avg_first_token_ms': perfAvgFirstTokenMs,
+      'perf_avg_total_ms': perfAvgTotalMs,
       'prompt_text': promptText,
       'tts_text': ttsText,
       'knowledge_path': knowledgePath,
@@ -106,6 +122,10 @@ class PaChatHistorySnapshot {
     final lastLanguage = json['last_language'];
     final lastAssistantResponse = json['last_assistant_response'];
     final actionStatus = json['action_status'];
+    final perfTurns = json['perf_turns'];
+    final perfErrors = json['perf_errors'];
+    final perfAvgFirstTokenMs = json['perf_avg_first_token_ms'];
+    final perfAvgTotalMs = json['perf_avg_total_ms'];
     final promptText = json['prompt_text'];
     final ttsText = json['tts_text'];
     final knowledgePath = json['knowledge_path'];
@@ -152,6 +172,14 @@ class PaChatHistorySnapshot {
       lastAssistantResponse:
           lastAssistantResponse is String ? lastAssistantResponse : '',
       actionStatus: actionStatus is String ? actionStatus : '',
+      perfTurns: perfTurns is int && perfTurns >= 0 ? perfTurns : 0,
+      perfErrors: perfErrors is int && perfErrors >= 0 ? perfErrors : 0,
+      perfAvgFirstTokenMs:
+          perfAvgFirstTokenMs is int && perfAvgFirstTokenMs >= 0
+              ? perfAvgFirstTokenMs
+              : 0,
+      perfAvgTotalMs:
+          perfAvgTotalMs is int && perfAvgTotalMs >= 0 ? perfAvgTotalMs : 0,
       promptText: promptText is String && promptText.isNotEmpty
           ? promptText
           : 'Teach me something new.',

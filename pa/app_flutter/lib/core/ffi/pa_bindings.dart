@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+// ignore_for_file: library_private_types_in_public_api
+
 final class PaEventNative extends Struct {
   @Int32()
   external int type;
@@ -39,6 +41,20 @@ final class PaLearningHintNative extends Struct {
   external double confidence;
 }
 
+final class PaLearningExperienceNative extends Struct {
+  external Pointer<Utf8> userText;
+
+  external Pointer<Utf8> assistantText;
+
+  external Pointer<Utf8> language;
+
+  @Int32()
+  external int userFeedback;
+
+  @Int64()
+  external int timestampMs;
+}
+
 typedef _PaInitNative = Int32 Function(Pointer<Utf8> appDataPath);
 typedef _PaInitDart = int Function(Pointer<Utf8> appDataPath);
 
@@ -72,6 +88,30 @@ typedef _PaPipelineStopListeningDart = int Function();
 typedef _PaPipelineInterruptNative = Int32 Function();
 typedef _PaPipelineInterruptDart = int Function();
 
+typedef _PaRuntimeSetBackendsNative = Int32 Function(
+  Pointer<Utf8> wakewordBackend,
+  Pointer<Utf8> sttBackend,
+  Pointer<Utf8> llmBackend,
+  Pointer<Utf8> ttsBackend,
+);
+typedef _PaRuntimeSetBackendsDart = int Function(
+  Pointer<Utf8> wakewordBackend,
+  Pointer<Utf8> sttBackend,
+  Pointer<Utf8> llmBackend,
+  Pointer<Utf8> ttsBackend,
+);
+
+typedef _PaSttLoadNative = Int32 Function(
+  Pointer<Utf8> modelPath,
+  Int32 threads,
+  Pointer<Utf8> languageHint,
+);
+typedef _PaSttLoadDart = int Function(
+  Pointer<Utf8> modelPath,
+  int threads,
+  Pointer<Utf8> languageHint,
+);
+
 typedef _PaSttTranscribeLastUtteranceNative = Int32 Function(
   Pointer<PaSttResultNative> outResult,
 );
@@ -95,6 +135,9 @@ typedef _PaLlmLoadDart = int Function(
 
 typedef _PaLlmUnloadNative = Int32 Function();
 typedef _PaLlmUnloadDart = int Function();
+
+typedef _PaLlmCancelNative = Int32 Function();
+typedef _PaLlmCancelDart = int Function();
 
 typedef PaLlmTokenNativeCallback = Void Function(
   Pointer<Utf8> token,
@@ -181,6 +224,43 @@ typedef _PaLearningHintFreeNative = Void Function(
     Pointer<PaLearningHintNative>);
 typedef _PaLearningHintFreeDart = void Function(Pointer<PaLearningHintNative>);
 
+typedef _PaLearningGetExperienceCountNative = Int32 Function(
+    Pointer<Int32> outCount);
+typedef _PaLearningGetExperienceCountDart = int Function(
+    Pointer<Int32> outCount);
+
+typedef _PaLearningGetExperienceAtNative = Int32 Function(
+  Int32 index,
+  Pointer<PaLearningExperienceNative> outExperience,
+);
+typedef _PaLearningGetExperienceAtDart = int Function(
+  int index,
+  Pointer<PaLearningExperienceNative> outExperience,
+);
+
+typedef _PaLearningUpdateExperienceAtNative = Int32 Function(
+  Int32 index,
+  Pointer<Utf8> userText,
+  Pointer<Utf8> assistantText,
+  Pointer<Utf8> language,
+  Int32 userFeedback,
+);
+typedef _PaLearningUpdateExperienceAtDart = int Function(
+  int index,
+  Pointer<Utf8> userText,
+  Pointer<Utf8> assistantText,
+  Pointer<Utf8> language,
+  int userFeedback,
+);
+
+typedef _PaLearningDeleteExperienceAtNative = Int32 Function(Int32 index);
+typedef _PaLearningDeleteExperienceAtDart = int Function(int index);
+
+typedef _PaLearningExperienceFreeNative = Void Function(
+    Pointer<PaLearningExperienceNative> experience);
+typedef _PaLearningExperienceFreeDart = void Function(
+    Pointer<PaLearningExperienceNative> experience);
+
 typedef _PaPolicySetAdultModeNative = Int32 Function(Int32 enabled);
 typedef _PaPolicySetAdultModeDart = int Function(int enabled);
 
@@ -219,6 +299,9 @@ typedef _PaSetEventCallbackDart = int Function(
   Pointer<Void> userData,
 );
 
+typedef _PaEventFreeNative = Void Function(Pointer<PaEventNative> event);
+typedef _PaEventFreeDart = void Function(Pointer<PaEventNative> event);
+
 typedef _PaTestInjectAudioFrameNative = Int32 Function(
   Pointer<Int16> pcm,
   Int32 frames,
@@ -236,98 +319,122 @@ typedef _PaTestTriggerWakewordNative = Int32 Function();
 typedef _PaTestTriggerWakewordDart = int Function();
 
 class PaBindings {
-  PaBindings(this._lib)
-      : paInit = _lib.lookupFunction<_PaInitNative, _PaInitDart>('pa_init'),
-        paShutdown = _lib.lookupFunction<_PaShutdownNative, _PaShutdownDart>(
+  PaBindings(DynamicLibrary lib)
+      : paInit = lib.lookupFunction<_PaInitNative, _PaInitDart>('pa_init'),
+        paShutdown = lib.lookupFunction<_PaShutdownNative, _PaShutdownDart>(
           'pa_shutdown',
         ),
         paProfileOpen =
-            _lib.lookupFunction<_PaProfileOpenNative, _PaProfileOpenDart>(
+            lib.lookupFunction<_PaProfileOpenNative, _PaProfileOpenDart>(
           'pa_profile_open',
         ),
         paProfileClose =
-            _lib.lookupFunction<_PaProfileCloseNative, _PaProfileCloseDart>(
+            lib.lookupFunction<_PaProfileCloseNative, _PaProfileCloseDart>(
           'pa_profile_close',
         ),
         paWakewordStart =
-            _lib.lookupFunction<_PaWakewordStartNative, _PaWakewordStartDart>(
+            lib.lookupFunction<_PaWakewordStartNative, _PaWakewordStartDart>(
           'pa_wakeword_start',
         ),
         paWakewordStop =
-            _lib.lookupFunction<_PaWakewordStopNative, _PaWakewordStopDart>(
+            lib.lookupFunction<_PaWakewordStopNative, _PaWakewordStopDart>(
           'pa_wakeword_stop',
         ),
-        paPipelineStartListening = _lib.lookupFunction<
+        paPipelineStartListening = lib.lookupFunction<
             _PaPipelineStartListeningNative,
             _PaPipelineStartListeningDart>('pa_pipeline_start_listening'),
-        paPipelineStopListening = _lib.lookupFunction<
+        paPipelineStopListening = lib.lookupFunction<
             _PaPipelineStopListeningNative,
             _PaPipelineStopListeningDart>('pa_pipeline_stop_listening'),
-        paPipelineInterrupt = _lib.lookupFunction<_PaPipelineInterruptNative,
+        paPipelineInterrupt = lib.lookupFunction<_PaPipelineInterruptNative,
             _PaPipelineInterruptDart>('pa_pipeline_interrupt'),
-        paSttTranscribeLastUtterance = _lib.lookupFunction<
+        paRuntimeSetBackends = lib.lookupFunction<_PaRuntimeSetBackendsNative,
+            _PaRuntimeSetBackendsDart>('pa_runtime_set_backends'),
+        paSttLoad = lib.lookupFunction<_PaSttLoadNative, _PaSttLoadDart>(
+          'pa_stt_load',
+        ),
+        paSttTranscribeLastUtterance = lib.lookupFunction<
                 _PaSttTranscribeLastUtteranceNative,
                 _PaSttTranscribeLastUtteranceDart>(
             'pa_stt_transcribe_last_utterance'),
         paSttResultFree =
-            _lib.lookupFunction<_PaSttResultFreeNative, _PaSttResultFreeDart>(
+            lib.lookupFunction<_PaSttResultFreeNative, _PaSttResultFreeDart>(
                 'pa_stt_result_free'),
-        paLlmLoad = _lib.lookupFunction<_PaLlmLoadNative, _PaLlmLoadDart>(
+        paLlmLoad = lib.lookupFunction<_PaLlmLoadNative, _PaLlmLoadDart>(
           'pa_llm_load',
         ),
-        paLlmUnload = _lib.lookupFunction<_PaLlmUnloadNative, _PaLlmUnloadDart>(
+        paLlmUnload = lib.lookupFunction<_PaLlmUnloadNative, _PaLlmUnloadDart>(
           'pa_llm_unload',
         ),
+        paLlmCancel = lib.lookupFunction<_PaLlmCancelNative, _PaLlmCancelDart>(
+          'pa_llm_cancel',
+        ),
         paLlmGenerate =
-            _lib.lookupFunction<_PaLlmGenerateNative, _PaLlmGenerateDart>(
+            lib.lookupFunction<_PaLlmGenerateNative, _PaLlmGenerateDart>(
                 'pa_llm_generate'),
-        paTtsLoad = _lib.lookupFunction<_PaTtsLoadNative, _PaTtsLoadDart>(
+        paTtsLoad = lib.lookupFunction<_PaTtsLoadNative, _PaTtsLoadDart>(
           'pa_tts_load',
         ),
-        paTtsSpeak = _lib.lookupFunction<_PaTtsSpeakNative, _PaTtsSpeakDart>(
+        paTtsSpeak = lib.lookupFunction<_PaTtsSpeakNative, _PaTtsSpeakDart>(
           'pa_tts_speak',
         ),
-        paTtsStop = _lib.lookupFunction<_PaTtsStopNative, _PaTtsStopDart>(
+        paTtsStop = lib.lookupFunction<_PaTtsStopNative, _PaTtsStopDart>(
           'pa_tts_stop',
         ),
-        paLearningSetEnabled = _lib.lookupFunction<_PaLearningSetEnabledNative,
+        paLearningSetEnabled = lib.lookupFunction<_PaLearningSetEnabledNative,
             _PaLearningSetEnabledDart>('pa_learning_set_enabled'),
-        paLearningIngestTurn = _lib.lookupFunction<_PaLearningIngestTurnNative,
+        paLearningIngestTurn = lib.lookupFunction<_PaLearningIngestTurnNative,
             _PaLearningIngestTurnDart>('pa_learning_ingest_turn'),
-        paLearningGetHint = _lib.lookupFunction<_PaLearningGetHintNative,
+        paLearningGetHint = lib.lookupFunction<_PaLearningGetHintNative,
             _PaLearningGetHintDart>('pa_learning_get_hint'),
-        paLearningHintFree = _lib.lookupFunction<_PaLearningHintFreeNative,
+        paLearningHintFree = lib.lookupFunction<_PaLearningHintFreeNative,
             _PaLearningHintFreeDart>('pa_learning_hint_free'),
-        paPolicySetAdultMode = _lib.lookupFunction<_PaPolicySetAdultModeNative,
+        paLearningGetExperienceCount = lib.lookupFunction<
+                _PaLearningGetExperienceCountNative,
+                _PaLearningGetExperienceCountDart>(
+            'pa_learning_get_experience_count'),
+        paLearningGetExperienceAt = lib.lookupFunction<
+            _PaLearningGetExperienceAtNative,
+            _PaLearningGetExperienceAtDart>('pa_learning_get_experience_at'),
+        paLearningUpdateExperienceAt = lib.lookupFunction<
+                _PaLearningUpdateExperienceAtNative,
+                _PaLearningUpdateExperienceAtDart>(
+            'pa_learning_update_experience_at'),
+        paLearningDeleteExperienceAt = lib.lookupFunction<
+                _PaLearningDeleteExperienceAtNative,
+                _PaLearningDeleteExperienceAtDart>(
+            'pa_learning_delete_experience_at'),
+        paLearningExperienceFree = lib.lookupFunction<
+            _PaLearningExperienceFreeNative,
+            _PaLearningExperienceFreeDart>('pa_learning_experience_free'),
+        paPolicySetAdultMode = lib.lookupFunction<_PaPolicySetAdultModeNative,
             _PaPolicySetAdultModeDart>('pa_policy_set_adult_mode'),
-        paPolicySetCustomSystemInstructions = _lib.lookupFunction<
+        paPolicySetCustomSystemInstructions = lib.lookupFunction<
                 _PaPolicySetCustomSystemInstructionsNative,
                 _PaPolicySetCustomSystemInstructionsDart>(
             'pa_policy_set_custom_system_instructions'),
-        paPolicyClearCustomSystemInstructions = _lib.lookupFunction<
+        paPolicyClearCustomSystemInstructions = lib.lookupFunction<
                 _PaPolicyClearCustomSystemInstructionsNative,
                 _PaPolicyClearCustomSystemInstructionsDart>(
             'pa_policy_clear_custom_system_instructions'),
-        paKnowledgeImportFile = _lib.lookupFunction<
-            _PaKnowledgeImportFileNative,
+        paKnowledgeImportFile = lib.lookupFunction<_PaKnowledgeImportFileNative,
             _PaKnowledgeImportFileDart>('pa_knowledge_import_file'),
-        paKnowledgeClearImported = _lib.lookupFunction<
+        paKnowledgeClearImported = lib.lookupFunction<
             _PaKnowledgeClearImportedNative,
             _PaKnowledgeClearImportedDart>('pa_knowledge_clear_imported'),
-        paKnowledgeGetImportedCount = _lib.lookupFunction<
+        paKnowledgeGetImportedCount = lib.lookupFunction<
                 _PaKnowledgeGetImportedCountNative,
                 _PaKnowledgeGetImportedCountDart>(
             'pa_knowledge_get_imported_count'),
-        paSetEventCallback = _lib.lookupFunction<_PaSetEventCallbackNative,
+        paSetEventCallback = lib.lookupFunction<_PaSetEventCallbackNative,
             _PaSetEventCallbackDart>('pa_set_event_callback'),
-        paTestInjectAudioFrame = _lib.lookupFunction<
+        paEventFree = lib.lookupFunction<_PaEventFreeNative, _PaEventFreeDart>(
+            'pa_event_free'),
+        paTestInjectAudioFrame = lib.lookupFunction<
             _PaTestInjectAudioFrameNative,
             _PaTestInjectAudioFrameDart>('pa_test_inject_audio_frame'),
-        paTestTriggerWakeword = _lib.lookupFunction<
-            _PaTestTriggerWakewordNative,
+        paTestTriggerWakeword = lib.lookupFunction<_PaTestTriggerWakewordNative,
             _PaTestTriggerWakewordDart>('pa_test_trigger_wakeword');
-
-  final DynamicLibrary _lib;
 
   final _PaInitDart paInit;
   final _PaShutdownDart paShutdown;
@@ -342,11 +449,14 @@ class PaBindings {
   final _PaPipelineStopListeningDart paPipelineStopListening;
   final _PaPipelineInterruptDart paPipelineInterrupt;
 
+  final _PaRuntimeSetBackendsDart paRuntimeSetBackends;
+  final _PaSttLoadDart paSttLoad;
   final _PaSttTranscribeLastUtteranceDart paSttTranscribeLastUtterance;
   final _PaSttResultFreeDart paSttResultFree;
 
   final _PaLlmLoadDart paLlmLoad;
   final _PaLlmUnloadDart paLlmUnload;
+  final _PaLlmCancelDart paLlmCancel;
   final _PaLlmGenerateDart paLlmGenerate;
 
   final _PaTtsLoadDart paTtsLoad;
@@ -357,6 +467,11 @@ class PaBindings {
   final _PaLearningIngestTurnDart paLearningIngestTurn;
   final _PaLearningGetHintDart paLearningGetHint;
   final _PaLearningHintFreeDart paLearningHintFree;
+  final _PaLearningGetExperienceCountDart paLearningGetExperienceCount;
+  final _PaLearningGetExperienceAtDart paLearningGetExperienceAt;
+  final _PaLearningUpdateExperienceAtDart paLearningUpdateExperienceAt;
+  final _PaLearningDeleteExperienceAtDart paLearningDeleteExperienceAt;
+  final _PaLearningExperienceFreeDart paLearningExperienceFree;
 
   final _PaPolicySetAdultModeDart paPolicySetAdultMode;
   final _PaPolicySetCustomSystemInstructionsDart
@@ -368,6 +483,7 @@ class PaBindings {
   final _PaKnowledgeGetImportedCountDart paKnowledgeGetImportedCount;
 
   final _PaSetEventCallbackDart paSetEventCallback;
+  final _PaEventFreeDart paEventFree;
   final _PaTestInjectAudioFrameDart paTestInjectAudioFrame;
   final _PaTestTriggerWakewordDart paTestTriggerWakeword;
 

@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#define PA_API_VERSION 5
+#define PA_API_VERSION 9
 
 typedef enum pa_result_t {
   PA_OK = 0,
@@ -69,6 +69,14 @@ typedef struct pa_learning_hint_t {
   float confidence;
 } pa_learning_hint_t;
 
+typedef struct pa_learning_experience_t {
+  const char* user_text;
+  const char* assistant_text;
+  const char* language;
+  int32_t user_feedback;
+  int64_t timestamp_ms;
+} pa_learning_experience_t;
+
 typedef void (*pa_event_callback_t)(const pa_event_t* event, void* user_data);
 typedef void (*pa_llm_token_callback_t)(const char* token, void* user_data);
 typedef void (*pa_llm_done_callback_t)(int32_t status_code, const char* final_text,
@@ -97,7 +105,16 @@ pa_result_t pa_pipeline_start_listening(void);
 pa_result_t pa_pipeline_stop_listening(void);
 pa_result_t pa_pipeline_interrupt(void);
 
+// Runtime engine selection
+pa_result_t pa_runtime_set_backends(const char* wakeword_backend,
+                                    const char* stt_backend,
+                                    const char* llm_backend,
+                                    const char* tts_backend);
+
 // STT
+pa_result_t pa_stt_load(const char* model_path,
+                        int32_t threads,
+                        const char* language_hint);
 pa_result_t pa_stt_transcribe_last_utterance(pa_stt_result_t* out_result);
 void pa_stt_result_free(pa_stt_result_t* result);
 
@@ -106,6 +123,7 @@ pa_result_t pa_llm_load(const char* model_path,
                         int32_t threads,
                         int32_t context_tokens);
 pa_result_t pa_llm_unload(void);
+pa_result_t pa_llm_cancel(void);
 pa_result_t pa_llm_generate(const char* prompt,
                             pa_llm_token_callback_t stream_cb,
                             pa_llm_done_callback_t done_cb,
@@ -128,6 +146,16 @@ pa_result_t pa_learning_get_hint(const char* user_text,
                                  const char* language,
                                  pa_learning_hint_t* out_hint);
 void pa_learning_hint_free(pa_learning_hint_t* hint);
+pa_result_t pa_learning_get_experience_count(int32_t* out_count);
+pa_result_t pa_learning_get_experience_at(int32_t index,
+                                          pa_learning_experience_t* out_experience);
+pa_result_t pa_learning_update_experience_at(int32_t index,
+                                             const char* user_text,
+                                             const char* assistant_text,
+                                             const char* language,
+                                             int32_t user_feedback);
+pa_result_t pa_learning_delete_experience_at(int32_t index);
+void pa_learning_experience_free(pa_learning_experience_t* experience);
 
 // Policy and customization
 pa_result_t pa_policy_set_adult_mode(int32_t enabled);
@@ -141,6 +169,7 @@ pa_result_t pa_knowledge_get_imported_count(int32_t* out_count);
 
 // Events
 pa_result_t pa_set_event_callback(pa_event_callback_t cb, void* user_data);
+void pa_event_free(const pa_event_t* event);
 
 // Test hooks (debug/dev only)
 pa_result_t pa_test_inject_audio_frame(const int16_t* pcm,

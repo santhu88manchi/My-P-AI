@@ -32,11 +32,17 @@ class SttEngine {
                                       PartialCallback on_partial = nullptr);
 
  private:
+  enum class BackendKind {
+    kBuiltinFallback,
+    kWhisperCli,
+  };
+
   bool loaded_ = false;
   std::string model_path_;
   int32_t threads_ = 0;
   std::string language_hint_ = "en";
   bool explicit_language_hint_ = false;
+  BackendKind backend_ = BackendKind::kBuiltinFallback;
 };
 
 }  // namespace pa

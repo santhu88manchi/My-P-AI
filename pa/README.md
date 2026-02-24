@@ -27,3 +27,17 @@ This scaffold implements the first coding-stage baseline:
 
 - `native_core/src/api/pa_api.cpp` is a stub implementation for wiring and validation.
 - Real audio/STT/LLM/TTS implementations are intentionally deferred to Phase 0 PRs 2-7.
+
+## Offline Speech Setup (Current)
+
+- STT supports an offline Whisper CLI adapter.
+  - In Settings, set `STT model path` to: `whisper-cli:/absolute/path/to/model.bin`
+  - Optional: set `PA_WHISPER_CLI` env var to your whisper executable path.
+- TTS supports an offline Piper CLI adapter.
+  - Place local voice models as:
+    - `voice-pack-en.onnx`
+    - `voice-pack-hi.onnx`
+    - `voice-pack-te.onnx`
+  - Optional: set `PA_PIPER_BIN` env var to your piper executable path.
+- If CLI binaries/models are unavailable, engines fall back to safe built-in behavior
+  so the app stays usable offline.

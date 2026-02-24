@@ -85,3 +85,19 @@ class PaLearningHint {
   final String language;
   final double confidence;
 }
+
+class PaLearningExperience {
+  const PaLearningExperience({
+    required this.userText,
+    required this.assistantText,
+    required this.language,
+    required this.userFeedback,
+    required this.timestampMs,
+  });
+
+  final String userText;
+  final String assistantText;
+  final String language;
+  final int userFeedback;
+  final int timestampMs;
+}
